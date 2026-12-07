@@ -289,6 +289,14 @@ export const torneosApi = {
   delete: (id) => client.delete(`/api/torneos/${id}`),
 };
 
+export const escenariosTorneosApi = {
+  getAll: () => client.get('/api/escenarios-torneos'),
+  getById: (id) => client.get(`/api/escenarios-torneos/${id}`),
+  create: (data) => client.post('/api/escenarios-torneos', data),
+  update: (id, data) => client.patch(`/api/escenarios-torneos/${id}`, data),
+  delete: (id) => client.delete(`/api/escenarios-torneos/${id}`),
+};
+
 export const aficionadosApi = {
   getAll: () => client.get('/api/aficionados'),
   getMe: () => client.get('/api/aficionados/me'),
@@ -370,6 +378,7 @@ export const anotacionesApi = {
 export const escenariosApi = {
   getAll: () => client.get('/api/escenarios'),
   getById: (id) => client.get(`/api/escenarios/${id}`),
+  getTorneos: (id) => client.get(`/api/escenarios/${id}/torneos`),
 };
 
 export default client;

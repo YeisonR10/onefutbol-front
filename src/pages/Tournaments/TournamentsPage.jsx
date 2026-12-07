@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CalendarDays, ClipboardList, Edit2, Layers3, Map as MapIcon, Plus, Power, Search, Trash2, Trophy, Users, X } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, Edit2, Layers3, Map as MapIcon, MapPin, Plus, Power, Search, Trash2, Trophy, Users, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   anotacionesApi,
   deportesApi,
   equiposApi,
   escenariosApi,
+  escenariosTorneosApi,
   fasesApi,
   finalesApi,
   gruposApi,
@@ -27,6 +28,7 @@ const tabs = [
   { id: 'grupos', label: 'Grupos', icon: Users },
   { id: 'finales', label: 'Fases finales', icon: Activity },
   { id: 'partidos', label: 'Partidos', icon: CalendarDays },
+  { id: 'escenarios', label: 'Escenarios', icon: MapPin },
   { id: 'desarrollo', label: 'Desarrollo', icon: Search },
 ];
 
@@ -40,6 +42,9 @@ const getRecords = (response, collectionKeys = []) => {
   const collection = collectionKeys.find((key) => Array.isArray(data[key]));
   return collection ? data[collection] : [data];
 };
+
+const getScenarioId = (association) => association?.escenarioId ?? association?.escenario?.id;
+const getTournamentId = (association) => association?.torneoId ?? association?.torneo?.id;
 
 const isMatchInProgress = (status) => String(status || '').trim().toUpperCase() === 'EN PROCESO';
 
@@ -180,6 +185,7 @@ export default function TournamentsPage() {
   const [equipos, setEquipos] = useState([]);
   const [jugadores, setJugadores] = useState([]);
   const [escenarios, setEscenarios] = useState([]);
+  const [escenariosTorneos, setEscenariosTorneos] = useState([]);
   const [inscripciones, setInscripciones] = useState([]);
   const [fases, setFases] = useState([]);
   const [grupos, setGrupos] = useState([]);
@@ -189,6 +195,10 @@ export default function TournamentsPage() {
   const [anotaciones, setAnotaciones] = useState([]);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
+  const [associationModal, setAssociationModal] = useState(false);
+  const [associationForm, setAssociationForm] = useState({ escenarioId: '', torneoId: '' });
+  const [associationSaving, setAssociationSaving] = useState(false);
+  const [associationTournamentFilter, setAssociationTournamentFilter] = useState('');
   const [saving, setSaving] = useState(false);
   const [groupTeamsLoading, setGroupTeamsLoading] = useState(false);
   const groupTeamsLoadToken = useRef(0);
@@ -226,12 +236,13 @@ export default function TournamentsPage() {
   const refresh = async () => {
     setLoading(true);
     try {
-      const [ts, ds, es, js, sc, ins, fs, gs, fn, ps, ans, pls] = await Promise.all([
+      const [ts, ds, es, js, sc, associations, ins, fs, gs, fn, ps, ans, pls] = await Promise.all([
         torneosApi.getAll(),
         deportesApi.getAll(),
         equiposApi.getAll(),
         jugadoresApi.getAll(),
         escenariosApi.getAll(),
+        escenariosTorneosApi.getAll(),
         inscripcionesApi.getAll(),
         fasesApi.getAll(),
         gruposApi.getAll(),
@@ -240,18 +251,19 @@ export default function TournamentsPage() {
         anotacionesApi.getAll(),
         pelotasApi.getAll(),
       ]);
-      setTorneos(ts || []);
-      setDeportes(ds || []);
-      setEquipos(es || []);
-      setJugadores(js || []);
-      setEscenarios(sc || []);
-      setInscripciones(ins || []);
-      setFases(fs || []);
-      setGrupos(gs || []);
-      setFinales(fn || []);
-      setPartidos(ps || []);
-      setAnotaciones(ans || []);
-      setPelotas(pls || []);
+      setTorneos(getRecords(ts, ['torneos']));
+      setDeportes(getRecords(ds, ['deportes']));
+      setEquipos(getRecords(es, ['equipos']));
+      setJugadores(getRecords(js, ['jugadores']));
+      setEscenarios(getRecords(sc, ['escenarios']));
+      setEscenariosTorneos(getRecords(associations, ['escenariosTorneos']));
+      setInscripciones(getRecords(ins, ['inscripciones']));
+      setFases(getRecords(fs, ['fases']));
+      setGrupos(getRecords(gs, ['grupos']));
+      setFinales(getRecords(fn, ['finales']));
+      setPartidos(getRecords(ps, ['partidos']));
+      setAnotaciones(getRecords(ans, ['anotaciones']));
+      setPelotas(getRecords(pls, ['pelotas']));
     } catch (error) {
       showToast(error.message || 'Error al cargar los torneos', 'error');
     } finally {
@@ -334,6 +346,16 @@ export default function TournamentsPage() {
     event.preventDefault();
     if (!modal || (modal.type === 'grupo' && groupTeamsLoading)) return;
     if (modal.type === 'partido') {
+      const selectedPhase = fases.find((phase) => String(phase.id) === String(form.faseId));
+      const tournamentId = selectedPhase?.torneoId ?? selectedPhase?.torneo?.id;
+      const scenarioId = Number(form.escenarioId);
+      if (form.escenarioId && !escenariosTorneos.some((association) =>
+        String(getTournamentId(association)) === String(tournamentId)
+        && String(getScenarioId(association)) === String(scenarioId)
+        && association.activo !== false)) {
+        showToast('El escenario seleccionado no está asignado a la fase/torneo del partido.', 'error');
+        return;
+      }
       const pelotaId = Number(form.pelotaId);
       const pelota = pelotas.find((item) => Number(item.id) === pelotaId);
       const available = pelota && (
@@ -456,7 +478,11 @@ export default function TournamentsPage() {
         tournament: unwrapData(details),
         phases: getRecords(phases, ['fases']),
         registrations: getRecords(registrations, ['inscripciones']),
-        venues: getRecords(venues, ['escenarios']),
+        venues: getRecords(venues, ['escenarios']).map((association) => ({
+          ...(association.escenario || association),
+          associationId: association.id,
+          associationActive: association.activo,
+        })),
       });
     } catch (error) {
       showToast(error.message || 'No se pudieron consultar los detalles del torneo', 'error');
@@ -687,6 +713,84 @@ export default function TournamentsPage() {
     });
   };
 
+  const openAssociationModal = () => {
+    setAssociationForm({ escenarioId: '', torneoId: '' });
+    setAssociationModal(true);
+  };
+
+  const saveScenarioTournamentAssociation = async (event) => {
+    event.preventDefault();
+    const escenarioId = Number(associationForm.escenarioId);
+    const torneoId = Number(associationForm.torneoId);
+    if (!Number.isSafeInteger(escenarioId) || escenarioId <= 0 || !Number.isSafeInteger(torneoId) || torneoId <= 0) {
+      showToast('Selecciona un escenario y un torneo válidos.', 'error');
+      return;
+    }
+    if (escenariosTorneos.some((association) =>
+      String(getScenarioId(association)) === String(escenarioId)
+      && String(getTournamentId(association)) === String(torneoId))) {
+      showToast('Este escenario ya está asignado a ese torneo.', 'error');
+      return;
+    }
+
+    setAssociationSaving(true);
+    try {
+      await escenariosTorneosApi.create({
+        fechaAsignacion: new Date().toISOString().slice(0, 10),
+        esPrincipal: false,
+        activo: true,
+        escenarioId,
+        torneoId,
+      });
+      showToast('Escenario asignado al torneo correctamente.', 'success');
+      setAssociationModal(false);
+      await refresh();
+    } catch (error) {
+      showToast(error.message || 'No se pudo asignar el escenario al torneo.', 'error');
+    } finally {
+      setAssociationSaving(false);
+    }
+  };
+
+  const removeScenarioTournamentAssociation = (association) => {
+    const torneoId = getTournamentId(association);
+    const escenarioId = getScenarioId(association);
+    const phaseById = new Map(fases.map((phase) => [String(phase.id), phase]));
+    const scheduledMatches = partidos.filter((match) => {
+      if (String(match.estado || '').trim().toUpperCase() !== 'PROGRAMADO') return false;
+      if (String(match.escenarioId ?? match.escenario?.id) !== String(escenarioId)) return false;
+      const phase = phaseById.get(String(match.faseId ?? match.fase?.id));
+      const matchTournamentId = match.torneoId ?? match.torneo?.id ?? phase?.torneoId ?? phase?.torneo?.id;
+      return String(matchTournamentId) === String(torneoId);
+    });
+
+    if (scheduledMatches.length) {
+      showToast(
+        `No se puede retirar: el escenario está asignado a ${scheduledMatches.length} partido(s) programado(s) de este torneo.`,
+        'error',
+      );
+      return;
+    }
+
+    setConfirm({
+      isOpen: true,
+      title: 'Retirar escenario del torneo',
+      message: '¿Desea retirar este escenario del torneo? No se eliminarán el escenario ni el torneo.',
+      confirmText: 'Retirar',
+      variant: 'warning',
+      onConfirm: async () => {
+        try {
+          await escenariosTorneosApi.delete(association.id);
+          showToast('Escenario retirado del torneo correctamente.', 'success');
+          setConfirm((previous) => ({ ...previous, isOpen: false }));
+          await refresh();
+        } catch (error) {
+          showToast(error.message || 'No se pudo retirar el escenario del torneo.', 'error');
+        }
+      },
+    });
+  };
+
   const field = (label, name, props = {}) => (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       {label}
@@ -788,6 +892,14 @@ export default function TournamentsPage() {
   const grupoRows = filtered(grupos, (g) => `${g.nombre} ${g.descripcion || ''}`);
   const finalRows = filtered(finales, (f) => `${f.trofeoNombre} ${f.faseId}`);
   const partidoRows = filtered(partidos, (p) => `${p.id} ${p.estado} ${p.descripcion || ''}`);
+  const associationRows = filtered(escenariosTorneos, (association) => {
+    const scenarioId = getScenarioId(association);
+    const tournamentId = getTournamentId(association);
+    const scenario = escenarios.find((item) => String(item.id) === String(scenarioId));
+    const tournament = torneos.find((item) => String(item.id) === String(tournamentId));
+    return `${scenario?.nombre || `Escenario #${scenarioId}`} ${tournament?.nombre || `Torneo #${tournamentId}`} ${tournament?.edicion || ''}`;
+  }).filter((association) => !associationTournamentFilter
+    || String(getTournamentId(association)) === String(associationTournamentFilter));
 
   const loadDesarrollo = async (id) => {
     const requestToken = ++desarrolloLoadToken.current;
@@ -857,6 +969,16 @@ export default function TournamentsPage() {
     const availablePelotas = pelotas.filter((pelota) =>
       pelota.partidoId == null
       || (form.id != null && String(pelota.partidoId) === String(form.id)));
+    const selectedPhase = fases.find((phase) => String(phase.id) === String(form.faseId));
+    const phaseTournamentId = selectedPhase?.torneoId ?? selectedPhase?.torneo?.id;
+    const availableMatchScenarios = escenariosTorneos
+      .filter((association) => String(getTournamentId(association)) === String(phaseTournamentId)
+        && association.activo !== false)
+      .map((association) => escenarios.find((scenario) =>
+        String(scenario.id) === String(getScenarioId(association))))
+      .filter(Boolean);
+    const currentScenarioIsAssigned = availableMatchScenarios.some((scenario) =>
+      String(scenario.id) === String(form.escenarioId));
     return (
       <Modal isOpen={!!modal} onClose={closeFormModal} title={`${modal.mode === 'create' ? 'Registrar' : 'Editar'} ${titles[modal.type]}`} maxWidth="680px"
         footer={<><button className="btn btn-secondary" onClick={closeFormModal}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving || groupTeamsLoading}>{saving ? 'Guardando...' : groupTeamsLoading ? 'Cargando equipos...' : 'Guardar'}</button></>}>
@@ -958,8 +1080,47 @@ export default function TournamentsPage() {
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={form.definicionPenales !== false} onChange={(e) => setForm((p) => ({ ...p, definicionPenales: e.target.checked }))} /> Definición por penales</label>
           </>}
           {modal.type === 'partido' && <>
-            {selectField('Fase', 'faseId', fases, (f) => f.id, (f) => f.nombre)}
-            {selectField('Escenario', 'escenarioId', escenarios)}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              Fase
+              <select
+                value={form.faseId ?? ''}
+                onChange={(event) => setForm((previous) => ({
+                  ...previous,
+                  faseId: event.target.value ? Number(event.target.value) : '',
+                  escenarioId: '',
+                }))}
+              >
+                <option value="">Seleccione...</option>
+                {fases.map((phase) => <option key={phase.id} value={phase.id}>{phase.nombre}</option>)}
+              </select>
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              Escenario
+              <select
+                value={form.escenarioId ?? ''}
+                onChange={(event) => setForm((previous) => ({
+                  ...previous,
+                  escenarioId: event.target.value ? Number(event.target.value) : '',
+                }))}
+              >
+                <option value="">Seleccione...</option>
+                {!currentScenarioIsAssigned && form.escenarioId && (
+                  <option value={form.escenarioId} disabled>
+                    Escenario actual #{form.escenarioId} (no asignado al torneo)
+                  </option>
+                )}
+                {availableMatchScenarios.map((scenario) => (
+                  <option key={scenario.id} value={scenario.id}>{scenario.nombre}</option>
+                ))}
+              </select>
+              {!phaseTournamentId ? (
+                <small style={{ color: 'var(--text-muted)' }}>Selecciona una fase asociada a un torneo.</small>
+              ) : !availableMatchScenarios.length ? (
+                <small style={{ color: 'var(--warning)' }}>El torneo de esta fase no tiene escenarios activos asignados.</small>
+              ) : !currentScenarioIsAssigned && form.escenarioId ? (
+                <small style={{ color: 'var(--warning)' }}>El escenario actual no pertenece a este torneo. Selecciona uno asignado.</small>
+              ) : null}
+            </label>
             {selectField(
               'Pelota',
               'pelotaId',
@@ -1002,7 +1163,34 @@ export default function TournamentsPage() {
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar..." style={{ paddingLeft: 38 }} />
             <Search size={16} style={{ position: 'absolute', left: 13, top: 12, color: 'var(--text-muted)' }} />
           </div>
-          {tab !== 'desarrollo' && <button className="btn btn-primary" onClick={() => openCreate(tab === 'torneos' ? 'torneo' : tab === 'inscripciones' ? 'inscripcion' : tab === 'fases' ? 'fase' : tab === 'grupos' ? 'grupo' : tab === 'finales' ? 'final' : 'partido')}><Plus size={18} /> Registrar</button>}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {tab === 'escenarios' && (
+              <select
+                aria-label="Filtrar escenarios por torneo"
+                value={associationTournamentFilter}
+                onChange={(event) => setAssociationTournamentFilter(event.target.value)}
+              >
+                <option value="">Todos los torneos</option>
+                {torneos.map((tournament) => (
+                  <option key={tournament.id} value={tournament.id}>
+                    {tournament.nombre}{tournament.edicion ? ` · ${tournament.edicion}` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+            {tab === 'escenarios' ? (
+              <button className="btn btn-primary" onClick={openAssociationModal}>
+                <Plus size={18} /> Asignar escenario
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary"
+                onClick={() => openCreate(tab === 'torneos' ? 'torneo' : tab === 'inscripciones' ? 'inscripcion' : tab === 'fases' ? 'fase' : tab === 'grupos' ? 'grupo' : tab === 'finales' ? 'final' : 'partido')}
+              >
+                <Plus size={18} /> Registrar
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1013,6 +1201,44 @@ export default function TournamentsPage() {
         { key: 'fechaFin', label: 'Fin', render: (t) => t.fechaFin || 'Abierta' },
         { key: 'activo', label: 'Estado', render: (t) => t.activo ? 'Activo' : 'Inactivo' },
         { key: 'actions', label: 'Acciones', align: 'right', render: (t) => actions('torneo', t) },
+      ]} />}
+
+      {tab === 'escenarios' && <Table loading={loading} emptyMessage="No hay escenarios asignados a torneos." data={associationRows} columns={[
+        {
+          key: 'escenario',
+          label: 'Escenario',
+          render: (association) => {
+            const scenarioId = getScenarioId(association);
+            return escenarios.find((scenario) => String(scenario.id) === String(scenarioId))?.nombre
+              || `Escenario #${scenarioId}`;
+          },
+        },
+        {
+          key: 'torneo',
+          label: 'Torneo',
+          render: (association) => {
+            const tournamentId = getTournamentId(association);
+            const tournament = torneos.find((item) => String(item.id) === String(tournamentId));
+            return tournament ? `${tournament.nombre}${tournament.edicion ? ` · ${tournament.edicion}` : ''}` : `Torneo #${tournamentId}`;
+          },
+        },
+        { key: 'estado', label: 'Estado', render: (association) => association.activo === false ? 'Inactiva' : 'Activa' },
+        {
+          key: 'actions',
+          label: 'Acciones',
+          align: 'right',
+          render: (association) => (
+            <button
+              type="button"
+              className="btn-icon"
+              title="Retirar escenario de este torneo"
+              aria-label="Retirar escenario de este torneo"
+              onClick={() => removeScenarioTournamentAssociation(association)}
+            >
+              <Trash2 size={16} color="#ef4444" />
+            </button>
+          ),
+        },
       ]} />}
 
       {tab === 'inscripciones' && <Table loading={loading} emptyMessage="No hay inscripciones registradas." data={inscripcionRows} columns={[
@@ -1332,6 +1558,52 @@ export default function TournamentsPage() {
       )}
 
       {renderModal()}
+      <Modal
+        isOpen={associationModal}
+        onClose={() => setAssociationModal(false)}
+        title="Asignar escenario a torneo"
+        maxWidth="560px"
+        footer={
+          <>
+            <button type="button" className="btn btn-secondary" onClick={() => setAssociationModal(false)}>Cancelar</button>
+            <button type="submit" form="scenario-tournament-form" className="btn btn-primary" disabled={associationSaving}>
+              {associationSaving ? 'Asignando...' : 'Asignar'}
+            </button>
+          </>
+        }
+      >
+        <form id="scenario-tournament-form" onSubmit={saveScenarioTournamentAssociation} style={{ display: 'grid', gap: 14 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            Escenario
+            <select
+              required
+              value={associationForm.escenarioId}
+              onChange={(event) => setAssociationForm((previous) => ({ ...previous, escenarioId: event.target.value }))}
+            >
+              <option value="">Selecciona un escenario...</option>
+              {escenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.nombre}</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            Torneo
+            <select
+              required
+              value={associationForm.torneoId}
+              onChange={(event) => setAssociationForm((previous) => ({ ...previous, torneoId: event.target.value }))}
+            >
+              <option value="">Selecciona un torneo...</option>
+              {torneos.map((tournament) => (
+                <option key={tournament.id} value={tournament.id}>
+                  {tournament.nombre}{tournament.edicion ? ` · ${tournament.edicion}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.85rem' }}>
+            La asignación solo crea la relación; no modifica ni elimina el torneo o el escenario.
+          </p>
+        </form>
+      </Modal>
       <Modal
         isOpen={!!selectedTournament}
         onClose={() => setSelectedTournament(null)}

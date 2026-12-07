@@ -42,6 +42,19 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
+      '/api/apuestas': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+      '/pelotas': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+      '/posiciones-espaciales': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
       '/api/anotaciones': {
         target: 'http://localhost:4000',
         changeOrigin: true,

@@ -1,0 +1,359 @@
+.bets-page {
+  display: grid;
+  gap: 20px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.bets-page-loading {
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.bets-page-heading,
+.bets-section-title,
+.bets-section-title > div,
+.bet-history-heading,
+.bet-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bets-page-heading {
+  align-items: flex-start;
+}
+
+.bets-page-heading h2 {
+  margin: 7px 0 5px;
+}
+
+.bets-page-heading p,
+.bet-edit-note,
+.bet-history-main > span,
+.bet-settled-date {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.bets-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.bets-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 11px 15px;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.bets-tabs button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.bets-tabs button span,
+.bets-section-title > span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.bets-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.bets-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.bets-section-title {
+  margin-bottom: 16px;
+}
+
+.bets-section-title > div {
+  justify-content: flex-start;
+  color: var(--accent);
+}
+
+.bets-section-title h3 {
+  color: var(--text-primary);
+}
+
+.available-match-list,
+.bet-history-list {
+  display: grid;
+  gap: 10px;
+}
+
+.available-match {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  text-align: left;
+}
+
+.available-match:hover,
+.available-match.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.available-match span,
+.available-match small,
+.bet-selected-match span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.bet-selected-match {
+  display: grid;
+  gap: 3px;
+  margin: -2px 0 16px;
+}
+
+.bet-form {
+  display: grid;
+  gap: 14px;
+}
+
+.bet-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.potential-payout {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.potential-payout strong {
+  color: var(--accent);
+}
+
+.bet-form-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.bets-empty {
+  padding: 16px 0;
+  color: var(--text-muted);
+}
+
+.bets-alert {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bets-alert-error {
+  border-color: rgba(255, 130, 127, 0.45);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.bets-alert-info {
+  border-color: rgba(145, 184, 255, 0.35);
+  background: var(--info-soft);
+  color: var(--text-secondary);
+}
+
+.bet-history-item {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.4fr) minmax(170px, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.bet-history-main,
+.bet-history-values {
+  display: grid;
+  gap: 6px;
+}
+
+.bet-history-heading {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.bet-pronostico {
+  color: var(--text-secondary);
+}
+
+.bet-history-values > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.bet-history-values strong {
+  color: var(--text-primary);
+}
+
+.bet-history-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.bet-settled-date {
+  grid-column: 1 / -1;
+}
+
+.bet-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.bet-status-pending {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.bet-status-won {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bet-status-lost,
+.bet-status-void {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.admin-match-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.admin-match-select span {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.admin-match-select select {
+  min-width: 250px;
+}
+
+.admin-bets-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-bets-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-bets-table th,
+.admin-bets-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.admin-bets-table th {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+@media (max-width: 1000px) {
+  .bets-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bet-history-item {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bet-history-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .bets-page-heading,
+  .bets-section-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bets-card {
+    padding: 15px;
+  }
+
+  .bet-form-row,
+  .bet-history-item {
+    grid-template-columns: 1fr;
+  }
+
+  .bet-history-actions,
+  .bet-settled-date {
+    grid-column: auto;
+  }
+
+  .admin-match-select {
+    align-items: flex-start;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .admin-match-select select {
+    width: 100%;
+  }
+}

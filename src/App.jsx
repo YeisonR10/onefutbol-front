@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
@@ -11,6 +11,9 @@ import PermissionsPage from './pages/Permissions/PermissionsPage';
 import SecurityPage from './pages/Security/SecurityPage';
 import SportsPage from './pages/Sports/SportsPage';
 import TournamentsPage from './pages/Tournaments/TournamentsPage';
+import MatchTrackingPage from './pages/MatchTracking/MatchTrackingPage';
+
+const BetsPage = lazy(() => import('./pages/Bets/BetsPage'));
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -68,6 +71,15 @@ export default function App() {
         <Route path="security" element={<SecurityPage />} />
         <Route path="sports" element={<SportsPage />} />
         <Route path="tournaments" element={<TournamentsPage />} />
+        <Route
+          path="apuestas"
+          element={(
+            <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando apuestas" />}>
+              <BetsPage />
+            </Suspense>
+          )}
+        />
+        <Route path="partidos/:matchId/seguimiento" element={<MatchTrackingPage />} />
       </Route>
 
       {/* Catch-all fallback */}

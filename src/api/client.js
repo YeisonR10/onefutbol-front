@@ -291,6 +291,8 @@ export const torneosApi = {
 
 export const aficionadosApi = {
   getAll: () => client.get('/api/aficionados'),
+  getMe: () => client.get('/api/aficionados/me'),
+  getMetodosPago: (id) => client.get(`/api/aficionados/${id}/metodos-pago`),
 };
 
 export const inscripcionesApi = {
@@ -337,6 +339,24 @@ export const partidosApi = {
   create: (data) => client.post('/api/partidos', data),
   update: (id, data) => client.patch(`/api/partidos/${id}`, data),
   delete: (id) => client.delete(`/api/partidos/${id}`),
+};
+
+export const apuestasApi = {
+  getAvailableMatches: () => client.get('/api/apuestas/disponibles'),
+  getAll: () => client.get('/api/apuestas'),
+  getByAficionado: (id) => client.get(`/api/apuestas/aficionado/${id}`),
+  create: (data) => client.post('/api/apuestas', data),
+  update: (id, data) => client.patch(`/api/apuestas/${id}`, data),
+  cancel: (id) => client.delete(`/api/apuestas/${id}`),
+};
+
+export const pelotasApi = {
+  getAll: () => client.get('/pelotas'),
+};
+
+export const posicionesEspacialesApi = {
+  getAll: () => client.get('/posiciones-espaciales'),
+  update: (id, data) => client.patch(`/posiciones-espaciales/${id}`, data),
 };
 
 export const anotacionesApi = {

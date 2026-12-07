@@ -13,6 +13,7 @@ const pageTitles = {
   '/roles': ['Roles', 'Roles y responsabilidades'],
   '/permissions': ['Permisos', 'Endpoints y recursos protegidos'],
   '/security': ['Seguridad', 'Permisos asignados por rol'],
+  '/apuestas': ['Apuestas', 'Pronósticos y liquidaciones de partidos'],
 };
 
 export default function Header() {

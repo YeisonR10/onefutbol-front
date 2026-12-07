@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CalendarDays, ClipboardList, Edit2, Layers3, Plus, Power, Search, Trash2, Trophy, Users, X } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, Edit2, Layers3, Map as MapIcon, Plus, Power, Search, Trash2, Trophy, Users, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   anotacionesApi,
   deportesApi,
@@ -11,6 +12,7 @@ import {
   inscripcionesApi,
   jugadoresApi,
   partidosApi,
+  pelotasApi,
   torneosApi,
 } from '../../api/client';
 import Table from '../../components/common/Table';
@@ -40,6 +42,21 @@ const getRecords = (response, collectionKeys = []) => {
 };
 
 const isMatchInProgress = (status) => String(status || '').trim().toUpperCase() === 'EN PROCESO';
+
+const getBettingActivationBlockReason = (match) => {
+  if (String(match?.estado || '').trim().toUpperCase() !== 'PROGRAMADO') {
+    return 'El partido debe estar en estado PROGRAMADO para activar las apuestas.';
+  }
+
+  const matchTime = new Date(match?.fechaHora).getTime();
+  if (!Number.isFinite(matchTime)) {
+    return 'El partido no tiene una fecha y hora válidas.';
+  }
+  if (matchTime <= Date.now()) {
+    return 'La fecha y hora del partido ya pasó; actualízala para activar las apuestas.';
+  }
+  return null;
+};
 
 const getMatchTeamId = (match, side) => match[`${side}Id`] ?? match[side]?.id;
 
@@ -152,7 +169,10 @@ const buildBracketRounds = (matches, configuredTeamIds = []) => {
 
 export default function TournamentsPage() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState('torneos');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [tab, setTab] = useState(() =>
+    location.state?.tournamentsTab === 'partidos' ? 'partidos' : 'torneos');
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [torneos, setTorneos] = useState([]);
@@ -165,6 +185,7 @@ export default function TournamentsPage() {
   const [grupos, setGrupos] = useState([]);
   const [finales, setFinales] = useState([]);
   const [partidos, setPartidos] = useState([]);
+  const [pelotas, setPelotas] = useState([]);
   const [anotaciones, setAnotaciones] = useState([]);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
@@ -199,12 +220,13 @@ export default function TournamentsPage() {
   const [annotationEditor, setAnnotationEditor] = useState(null);
   const [annotationForm, setAnnotationForm] = useState({ minuto: 0, tipo: 'GOL', descripcion: '', jugadorId: '' });
   const [annotationSaving, setAnnotationSaving] = useState(false);
+  const [bettingActionId, setBettingActionId] = useState(null);
   const [confirm, setConfirm] = useState({ isOpen: false, onConfirm: () => {} });
 
   const refresh = async () => {
     setLoading(true);
     try {
-      const [ts, ds, es, js, sc, ins, fs, gs, fn, ps, ans] = await Promise.all([
+      const [ts, ds, es, js, sc, ins, fs, gs, fn, ps, ans, pls] = await Promise.all([
         torneosApi.getAll(),
         deportesApi.getAll(),
         equiposApi.getAll(),
@@ -216,6 +238,7 @@ export default function TournamentsPage() {
         finalesApi.getAll(),
         partidosApi.getAll(),
         anotacionesApi.getAll(),
+        pelotasApi.getAll(),
       ]);
       setTorneos(ts || []);
       setDeportes(ds || []);
@@ -228,6 +251,7 @@ export default function TournamentsPage() {
       setFinales(fn || []);
       setPartidos(ps || []);
       setAnotaciones(ans || []);
+      setPelotas(pls || []);
     } catch (error) {
       showToast(error.message || 'Error al cargar los torneos', 'error');
     } finally {
@@ -251,7 +275,7 @@ export default function TournamentsPage() {
       fase: { nombre: '', orden: 1, tipo: 'GRUPOS', activa: true, torneoId: '' },
       grupo: { nombre: '', descripcion: '', activo: true, faseId: '', equipoIds: [] },
       final: { premioCampeon: 0, premioSubcampeon: 0, tiempoExtra: true, definicionPenales: true, trofeoNombre: '', reglasEspecificas: '', faseId: '', equipoIds: [] },
-      partido: { fechaHora: '', estado: 'PROGRAMADO', descripcion: '', faseId: '', escenarioId: '', equipoLocalId: '', equipoVisitanteId: '', golesLocal: 0, golesVisitante: 0 },
+      partido: { fechaHora: '', estado: 'PROGRAMADO', descripcion: '', faseId: '', escenarioId: '', pelotaId: '', equipoLocalId: '', equipoVisitanteId: '', golesLocal: 0, golesVisitante: 0 },
     };
     setForm(defaults[type]);
     setModal({ type, mode: 'create' });
@@ -264,7 +288,12 @@ export default function TournamentsPage() {
       fase: { ...item, torneoId: item.torneoId ?? item.torneo?.id },
       grupo: { ...item, faseId: item.faseId ?? item.fase?.id },
       final: { ...item, faseId: item.faseId ?? item.fase?.id, equipoIds: item.equipoIds ?? item.equipos?.map((equipo) => equipo.id) ?? [] },
-      partido: { ...item, faseId: item.faseId ?? item.fase?.id, escenarioId: item.escenarioId ?? item.escenario?.id },
+      partido: {
+        ...item,
+        faseId: item.faseId ?? item.fase?.id,
+        escenarioId: item.escenarioId ?? item.escenario?.id,
+        pelotaId: item.pelotaId ?? item.pelota?.id ?? '',
+      },
     };
     if (type !== 'grupo') {
       groupTeamsLoadToken.current += 1;
@@ -304,6 +333,18 @@ export default function TournamentsPage() {
   const save = async (event) => {
     event.preventDefault();
     if (!modal || (modal.type === 'grupo' && groupTeamsLoading)) return;
+    if (modal.type === 'partido') {
+      const pelotaId = Number(form.pelotaId);
+      const pelota = pelotas.find((item) => Number(item.id) === pelotaId);
+      const available = pelota && (
+        pelota.partidoId == null
+        || String(pelota.partidoId) === String(form.id)
+      );
+      if (!Number.isSafeInteger(pelotaId) || pelotaId <= 0 || !available) {
+        showToast('Selecciona una pelota disponible para este partido.', 'error');
+        return;
+      }
+    }
     setSaving(true);
     try {
       const payload = { ...form };
@@ -365,6 +406,38 @@ export default function TournamentsPage() {
       await refresh();
     } catch (error) {
       showToast(error.message || 'No se pudo actualizar el estado del torneo', 'error');
+    }
+  };
+
+  const activateMatchBetting = async (match) => {
+    const blockReason = getBettingActivationBlockReason(match);
+    if (blockReason) {
+      showToast(blockReason, 'error');
+      return;
+    }
+
+    setBettingActionId(match.id);
+    try {
+      await partidosApi.update(match.id, { apuestasAbiertas: true });
+      showToast('Apuestas activadas para el partido.', 'success');
+      await refresh();
+    } catch (error) {
+      showToast(error.message || 'No se pudieron activar las apuestas del partido.', 'error');
+    } finally {
+      setBettingActionId(null);
+    }
+  };
+
+  const deactivateMatchBetting = async (match) => {
+    setBettingActionId(match.id);
+    try {
+      await partidosApi.update(match.id, { apuestasAbiertas: false });
+      showToast('Apuestas deshabilitadas para el partido.', 'success');
+      await refresh();
+    } catch (error) {
+      showToast(error.message || 'No se pudieron deshabilitar las apuestas del partido.', 'error');
+    } finally {
+      setBettingActionId(null);
     }
   };
 
@@ -628,10 +701,10 @@ export default function TournamentsPage() {
     </label>
   );
 
-  const selectField = (label, name, options, getValue = (o) => o.id, getLabel = (o) => o.nombre) => (
+  const selectField = (label, name, options, getValue = (o) => o.id, getLabel = (o) => o.nombre, required = false) => (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
       {label}
-      <select value={form[name] ?? ''} onChange={(e) => setForm((prev) => ({ ...prev, [name]: Number(e.target.value) }))}>
+      <select required={required} value={form[name] ?? ''} onChange={(e) => setForm((prev) => ({ ...prev, [name]: Number(e.target.value) }))}>
         <option value="">Seleccione...</option>
         {options.map((o) => <option key={getValue(o)} value={getValue(o)}>{getLabel(o)}</option>)}
       </select>
@@ -671,6 +744,38 @@ export default function TournamentsPage() {
         >
           <Power size={16} color={item.activo ? '#22c55e' : '#94a3b8'} />
         </button>
+      )}
+      {type === 'partido' && (
+        <>
+          <button
+            type="button"
+            className={`btn btn-sm ${item.apuestasAbiertas ? 'btn-secondary' : 'btn-primary'}`}
+            title={
+              item.apuestasAbiertas
+                ? 'Deshabilitar apuestas para este partido'
+                : getBettingActivationBlockReason(item) || 'Activar apuestas para este partido'
+            }
+            disabled={bettingActionId === item.id}
+            onClick={() => item.apuestasAbiertas
+              ? deactivateMatchBetting(item)
+              : activateMatchBetting(item)}
+          >
+            <Power size={15} />
+            {bettingActionId === item.id
+              ? 'Actualizando...'
+              : item.apuestasAbiertas
+                ? 'Deshabilitar apuestas'
+                : 'Activar apuestas'}
+          </button>
+          <button
+            className="btn-icon"
+            title="Abrir seguimiento deportivo"
+            aria-label={`Abrir seguimiento del partido #${item.id}`}
+            onClick={() => navigate(`/partidos/${item.id}/seguimiento`)}
+          >
+            <MapIcon size={16} color="#75e6a3" />
+          </button>
+        </>
       )}
       <button className="btn-icon" title="Editar" onClick={() => openEdit(type, item)}><Edit2 size={16} color="#f59e0b" /></button>
       <button className="btn-icon" title="Eliminar" onClick={() => removeItem(type, item)}><Trash2 size={16} color="#ef4444" /></button>
@@ -749,6 +854,9 @@ export default function TournamentsPage() {
   const renderModal = () => {
     if (!modal) return null;
     const titles = { torneo: 'Torneo', inscripcion: 'Inscripción', fase: 'Fase', grupo: 'Grupo', final: 'Fase final', partido: 'Partido' };
+    const availablePelotas = pelotas.filter((pelota) =>
+      pelota.partidoId == null
+      || (form.id != null && String(pelota.partidoId) === String(form.id)));
     return (
       <Modal isOpen={!!modal} onClose={closeFormModal} title={`${modal.mode === 'create' ? 'Registrar' : 'Editar'} ${titles[modal.type]}`} maxWidth="680px"
         footer={<><button className="btn btn-secondary" onClick={closeFormModal}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving || groupTeamsLoading}>{saving ? 'Guardando...' : groupTeamsLoading ? 'Cargando equipos...' : 'Guardar'}</button></>}>
@@ -852,6 +960,19 @@ export default function TournamentsPage() {
           {modal.type === 'partido' && <>
             {selectField('Fase', 'faseId', fases, (f) => f.id, (f) => f.nombre)}
             {selectField('Escenario', 'escenarioId', escenarios)}
+            {selectField(
+              'Pelota',
+              'pelotaId',
+              availablePelotas,
+              (pelota) => pelota.id,
+              (pelota) => `Pelota #${pelota.id}${pelota.tipo ? ` · ${pelota.tipo}` : ''}`,
+              true,
+            )}
+            {!availablePelotas.length && (
+              <small style={{ color: 'var(--warning)', gridColumn: '1 / -1' }}>
+                No hay pelotas disponibles. Registra una pelota sin partido antes de crear uno.
+              </small>
+            )}
             {selectField('Equipo local', 'equipoLocalId', equipos)}
             {selectField('Equipo visitante', 'equipoVisitanteId', equipos)}
             {field('Fecha y hora', 'fechaHora', { type: 'datetime-local', required: true })}

@@ -1,0 +1,12 @@
+services:
+  onesports-front:
+    container_name: onesports-front
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: onesports-front:latest
+    ports:
+      - "3000:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

@@ -226,6 +226,9 @@ export default function SportsPage() {
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [teamDetails, setTeamDetails] = useState(null);
   const [teamDetailsLoading, setTeamDetailsLoading] = useState(false);
+  const [teamFans, setTeamFans] = useState(null);
+  const [teamFansLoading, setTeamFansLoading] = useState(false);
+  const [teamFansError, setTeamFansError] = useState('');
   const [teamTournamentData, setTeamTournamentData] = useState(null);
   const [teamTournamentsError, setTeamTournamentsError] = useState('');
   const [teamTournamentSportFilter, setTeamTournamentSportFilter] = useState('all');
@@ -506,6 +509,8 @@ export default function SportsPage() {
   const openTeamDetails = async (team) => {
     setSelectedTeam(team);
     setTeamDetails(null);
+    setTeamFans(null);
+    setTeamFansError('');
     setTeamTournamentData(null);
     setTeamTournamentsError('');
     setTeamTournamentSportFilter('all');
@@ -540,6 +545,22 @@ export default function SportsPage() {
       setSelectedTeam(null);
     } finally {
       setTeamDetailsLoading(false);
+    }
+  };
+
+  const loadTeamFans = async () => {
+    if (!selectedTeam) return;
+    setTeamFansLoading(true);
+    setTeamFansError('');
+    try {
+      const response = await equiposApi.getAficionados(selectedTeam.id);
+      setTeamFans(getRelatedRecords(response, ['aficionados']));
+    } catch (error) {
+      const message = error.message || 'No se pudieron consultar los aficionados del equipo';
+      setTeamFansError(message);
+      showToast(message, 'error');
+    } finally {
+      setTeamFansLoading(false);
     }
   };
 
@@ -1312,6 +1333,50 @@ export default function SportsPage() {
                     {sports.map((sport, index) => renderTeamRelationCard(sport, 'Deporte', index))}
                   </div>
                 ) : <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Este equipo todavía no tiene deportes asociados.</p>}
+              </section>
+
+              <section>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <h3 style={{ color: '#fff', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}><Users size={18} /> Aficionados que siguen el equipo</h3>
+                    {teamFans && <span className="badge badge-neutral">{teamFans.length}</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={loadTeamFans}
+                    disabled={teamFansLoading}
+                  >
+                    {teamFansLoading ? 'Consultando...' : teamFans ? 'Actualizar lista' : 'Consultar aficionados'}
+                  </button>
+                </div>
+                {teamFansError ? (
+                  <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{teamFansError}</p>
+                ) : teamFansLoading && !teamFans ? (
+                  <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Consultando aficionados...</p>
+                ) : teamFans?.length ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                    {teamFans.map((fan) => (
+                      <article key={fan.id} style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--border)', borderRadius: 10, padding: 14, background: 'var(--bg-secondary)' }}>
+                        <span style={{ display: 'grid', placeItems: 'center', width: 38, height: 38, flexShrink: 0, borderRadius: 10, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                          <UserRound size={19} />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <h4 style={{ color: '#fff', margin: 0, overflowWrap: 'anywhere' }}>
+                            {[fan.nombres, fan.apellidos].filter(Boolean).join(' ') || `Aficionado #${fan.id}`}
+                          </h4>
+                          <p style={{ color: 'var(--text-muted)', margin: '4px 0 0', fontSize: '0.82rem' }}>
+                            Sigue desde {formatDate(fan.fechaAsociacion)}
+                          </p>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : teamFans ? (
+                  <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Este equipo todavía no tiene aficionados siguiéndolo.</p>
+                ) : (
+                  <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Consulta la lista de aficionados asociados a este equipo.</p>
+                )}
               </section>
 
               <section>

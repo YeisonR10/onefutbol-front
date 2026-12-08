@@ -14,6 +14,8 @@ import TournamentsPage from './pages/Tournaments/TournamentsPage';
 import MatchTrackingPage from './pages/MatchTracking/MatchTrackingPage';
 
 const BetsPage = lazy(() => import('./pages/Bets/BetsPage'));
+const TicketsPage = lazy(() => import('./pages/Tickets/TicketsPage'));
+const FavoriteTeamsPage = lazy(() => import('./pages/FavoriteTeams/FavoriteTeamsPage'));
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -76,6 +78,22 @@ export default function App() {
           element={(
             <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando apuestas" />}>
               <BetsPage />
+            </Suspense>
+          )}
+        />
+        <Route
+          path="boletos"
+          element={(
+            <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando entradas" />}>
+              <TicketsPage />
+            </Suspense>
+          )}
+        />
+        <Route
+          path="mis-equipos"
+          element={(
+            <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando equipos seguidos" />}>
+              <FavoriteTeamsPage />
             </Suspense>
           )}
         />

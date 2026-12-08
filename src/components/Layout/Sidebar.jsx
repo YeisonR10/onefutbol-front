@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, ShieldCheck, KeyRound, ShieldAlert, Trophy, Swords, CircleDollarSign } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldCheck, KeyRound, ShieldAlert, Trophy, Swords, CircleDollarSign, Ticket, Heart } from 'lucide-react';
 import ProfileAccess from './ProfileAccess';
 
 const navItems = [
@@ -12,6 +12,8 @@ const navItems = [
   { to: '/sports', label: 'Gestion Deportiva', icon: Trophy },
   { to: '/tournaments', label: 'Torneos', icon: Swords },
   { to: '/apuestas', label: 'Apuestas', icon: CircleDollarSign },
+  { to: '/boletos', label: 'Entradas', icon: Ticket },
+  { to: '/mis-equipos', label: 'Mis equipos', icon: Heart },
 ];
 
 export default function Sidebar() {

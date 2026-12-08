@@ -133,6 +133,10 @@ export const authApi = {
     client.post('/api/auth/reset-password/confirm', { resetToken, newPassword }),
 };
 
+export const registroPerfilesApi = {
+  register: (profileData) => client.post('/api/perfiles/registro', profileData),
+};
+
 export const usersApi = {
   getOwn: () => client.get('/api/users/me'),
   updateOwn: (data) => client.put('/api/users/me', data),
@@ -228,6 +232,7 @@ export const equiposApi = {
   getById: (id) => client.get(`/api/equipos/${id}`),
   getDeportes: (id) => client.get(`/api/equipos/${id}/deportes`),
   getJugadores: (id) => client.get(`/api/equipos/${id}/jugadores`),
+  getAficionados: (id) => client.get(`/api/equipos/${id}/aficionados`),
   create: (data) => client.post('/api/equipos', data),
   update: (id, data) => client.patch(`/api/equipos/${id}`, data),
   delete: (id) => client.delete(`/api/equipos/${id}`),
@@ -300,6 +305,11 @@ export const escenariosTorneosApi = {
 export const aficionadosApi = {
   getAll: () => client.get('/api/aficionados'),
   getMe: () => client.get('/api/aficionados/me'),
+  getMyTeams: () => client.get('/api/aficionados/me/equipos'),
+  followTeam: (equipoId) =>
+    client.post('/api/aficionados/me/equipos', { equipoId }),
+  unfollowTeam: (equipoId) =>
+    client.delete(`/api/aficionados/me/equipos/${equipoId}`),
   getMetodosPago: (id) => client.get(`/api/aficionados/${id}/metodos-pago`),
 };
 
@@ -356,6 +366,14 @@ export const apuestasApi = {
   create: (data) => client.post('/api/apuestas', data),
   update: (id, data) => client.patch(`/api/apuestas/${id}`, data),
   cancel: (id) => client.delete(`/api/apuestas/${id}`),
+};
+
+export const boletosApi = {
+  getAvailableMatches: () => client.get('/api/boletos/partidos-disponibles'),
+  getAvailableLocalities: (partidoId) =>
+    client.get(`/api/boletos/partidos/${partidoId}/localidades-disponibles`),
+  getMine: () => client.get('/api/boletos/mis-boletos'),
+  purchase: (data) => client.post('/api/boletos/compras', data),
 };
 
 export const pelotasApi = {

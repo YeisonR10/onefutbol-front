@@ -63,6 +63,21 @@ const getBettingActivationBlockReason = (match) => {
   return null;
 };
 
+const getTicketSaleActivationBlockReason = (match) => {
+  if (String(match?.estado || '').trim().toUpperCase() !== 'PROGRAMADO') {
+    return 'El partido debe estar en estado PROGRAMADO para habilitar la venta de entradas.';
+  }
+
+  const matchTime = new Date(match?.fechaHora).getTime();
+  if (!Number.isFinite(matchTime)) {
+    return 'El partido no tiene una fecha y hora válidas.';
+  }
+  if (matchTime <= Date.now()) {
+    return 'La fecha y hora del partido ya pasó; actualízala para habilitar la venta de entradas.';
+  }
+  return null;
+};
+
 const getMatchTeamId = (match, side) => match[`${side}Id`] ?? match[side]?.id;
 
 const buildGroupStandings = (teams, matches) => {
@@ -231,6 +246,7 @@ export default function TournamentsPage() {
   const [annotationForm, setAnnotationForm] = useState({ minuto: 0, tipo: 'GOL', descripcion: '', jugadorId: '' });
   const [annotationSaving, setAnnotationSaving] = useState(false);
   const [bettingActionId, setBettingActionId] = useState(null);
+  const [ticketSaleActionId, setTicketSaleActionId] = useState(null);
   const [confirm, setConfirm] = useState({ isOpen: false, onConfirm: () => {} });
 
   const refresh = async () => {
@@ -460,6 +476,31 @@ export default function TournamentsPage() {
       showToast(error.message || 'No se pudieron deshabilitar las apuestas del partido.', 'error');
     } finally {
       setBettingActionId(null);
+    }
+  };
+
+  const toggleMatchTicketSale = async (match) => {
+    const openingSale = !match.ventaEntradasAbierta;
+    if (openingSale) {
+      const blockReason = getTicketSaleActivationBlockReason(match);
+      if (blockReason) {
+        showToast(blockReason, 'error');
+        return;
+      }
+    }
+
+    setTicketSaleActionId(match.id);
+    try {
+      await partidosApi.update(match.id, { ventaEntradasAbierta: openingSale });
+      showToast(
+        openingSale ? 'Venta de entradas habilitada para el partido.' : 'Venta de entradas cerrada para el partido.',
+        'success',
+      );
+      await refresh();
+    } catch (error) {
+      showToast(error.message || 'No se pudo actualizar la venta de entradas del partido.', 'error');
+    } finally {
+      setTicketSaleActionId(null);
     }
   };
 
@@ -870,6 +911,24 @@ export default function TournamentsPage() {
               : item.apuestasAbiertas
                 ? 'Deshabilitar apuestas'
                 : 'Activar apuestas'}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${item.ventaEntradasAbierta ? 'btn-secondary' : 'btn-primary'}`}
+            title={
+              item.ventaEntradasAbierta
+                ? 'Cerrar la venta de entradas para este partido'
+                : getTicketSaleActivationBlockReason(item) || 'Habilitar la venta de entradas para este partido'
+            }
+            disabled={ticketSaleActionId === item.id}
+            onClick={() => toggleMatchTicketSale(item)}
+          >
+            <Power size={15} />
+            {ticketSaleActionId === item.id
+              ? 'Actualizando...'
+              : item.ventaEntradasAbierta
+                ? 'Cerrar venta'
+                : 'Habilitar venta'}
           </button>
           <button
             className="btn-icon"

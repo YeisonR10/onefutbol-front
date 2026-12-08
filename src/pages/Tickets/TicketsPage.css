@@ -1,0 +1,202 @@
+.tickets-page {
+  display: grid;
+  gap: 20px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.tickets-page-loading {
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.tickets-page-heading,
+.tickets-section-title,
+.tickets-section-title > div,
+.ticket-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tickets-page-heading {
+  align-items: flex-start;
+}
+
+.tickets-page-heading h2 {
+  margin: 7px 0 5px;
+}
+
+.tickets-page-heading p,
+.tickets-section-title > span,
+.ticket-match-summary span,
+.ticket-locality small,
+.ticket-history-item > span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.tickets-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.tickets-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.tickets-section-title {
+  margin-bottom: 16px;
+}
+
+.tickets-section-title:not(:first-child) {
+  margin-top: 24px;
+}
+
+.tickets-section-title > div {
+  justify-content: flex-start;
+  color: var(--accent);
+}
+
+.tickets-section-title h3 {
+  color: var(--text-primary);
+}
+
+.ticket-match-summary {
+  display: grid;
+  gap: 3px;
+  margin-top: 16px;
+}
+
+.ticket-locality-list,
+.ticket-history-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ticket-locality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  text-align: left;
+}
+
+.ticket-locality:hover,
+.ticket-locality.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ticket-locality > span {
+  display: grid;
+  gap: 3px;
+}
+
+.ticket-locality > b {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ticket-purchase-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.tickets-empty {
+  padding: 16px 0;
+  color: var(--text-muted);
+}
+
+.tickets-alert {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tickets-alert-error {
+  border-color: rgba(255, 130, 127, 0.45);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tickets-alert-info {
+  border-color: rgba(145, 184, 255, 0.35);
+  background: var(--info-soft);
+  color: var(--text-secondary);
+}
+
+.ticket-history-item {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.ticket-history-heading {
+  flex-wrap: wrap;
+}
+
+.ticket-status {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.ticket-status-comprado {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ticket-status-pago_fallido,
+.ticket-status-pago_expirado,
+.ticket-status-anulado {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ticket-history-item > b {
+  color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+  .tickets-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .tickets-page-heading {
+    flex-direction: column;
+  }
+
+  .tickets-page-heading > button {
+    width: 100%;
+  }
+
+  .tickets-card {
+    padding: 16px;
+  }
+}

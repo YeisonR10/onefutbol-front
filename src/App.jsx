@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
+import ProfileCompletionGate from './components/ProfileCompletionGate';
 import LoginPage from './pages/Login/LoginPage';
 import OAuthCallbackPage from './pages/Login/OAuthCallbackPage';
 import DashboardPage from './pages/Dashboard/DashboardPage';
@@ -47,7 +48,7 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return children;
+  return <ProfileCompletionGate>{children}</ProfileCompletionGate>;
 }
 
 export default function App() {

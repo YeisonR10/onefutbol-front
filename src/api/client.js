@@ -134,6 +134,7 @@ export const authApi = {
 };
 
 export const registroPerfilesApi = {
+  getStatus: () => client.get('/api/perfiles/me/status'),
   register: (profileData) => client.post('/api/perfiles/registro', profileData),
 };
 

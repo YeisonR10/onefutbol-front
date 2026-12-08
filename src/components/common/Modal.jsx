@@ -9,12 +9,13 @@ export default function Modal({
   children,
   footer,
   maxWidth = '550px',
+  canClose = true,
 }) {
   const titleId = useId();
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && canClose) {
         onClose();
       }
     };
@@ -26,12 +27,15 @@ export default function Modal({
       document.body.style.overflow = 'auto';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, canClose]);
 
   if (!isOpen) return null;
 
   return createPortal((
-    <div className="modal-backdrop animate-fade-in" onClick={onClose}>
+    <div
+      className="modal-backdrop animate-fade-in"
+      onClick={canClose ? onClose : undefined}
+    >
       <section
         className="modal-dialog animate-slide-up"
         style={{ maxWidth }}
@@ -42,14 +46,16 @@ export default function Modal({
       >
         <div className="modal-header">
           <h2 id={titleId}>{title}</h2>
-          <button
-            type="button"
-            className="btn-icon modal-close"
-            onClick={onClose}
-            aria-label="Cerrar ventana"
-          >
-            <X size={18} />
-          </button>
+          {canClose && (
+            <button
+              type="button"
+              className="btn-icon modal-close"
+              onClick={onClose}
+              aria-label="Cerrar ventana"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}

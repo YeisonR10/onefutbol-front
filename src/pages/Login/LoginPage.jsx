@@ -35,21 +35,9 @@ async function createPkcePair() {
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [twoFA, setTwoFA] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
-  const [registrationStep, setRegistrationStep] = useState('type');
-  const [profileType, setProfileType] = useState('');
-  const [profileForm, setProfileForm] = useState({
-    nombres: '',
-    apellidos: '',
-    identificacion: '',
-    tipoDocumento: 'CC',
-    telefono: '',
-    numeroCamiseta: '',
-    nacionalidad: '',
-  });
-  const [pendingProfile, setPendingProfile] = useState(null);
-  const [isCompletingRegistration, setIsCompletingRegistration] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -75,29 +63,11 @@ export default function LoginPage() {
   const location = useLocation();
 
   useEffect(() => {
-    if (isAuthenticated && !pendingProfile && !isCompletingRegistration) {
+    if (isAuthenticated) {
       const origin = location.state?.from?.pathname || '/';
       navigate(origin, { replace: true });
     }
-  }, [isAuthenticated, pendingProfile, isCompletingRegistration, navigate, location]);
-
-  const updateProfileField = (field, value) => {
-    setProfileForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const completeProfileRegistration = async (profileData) => {
-    try {
-      await registroPerfilesApi.register(profileData);
-      setPendingProfile(null);
-      showToast('Tus perfiles deportivos quedaron registrados correctamente.', 'success');
-      return true;
-    } catch (error) {
-      const message = error.message || 'No se pudieron guardar tus perfiles deportivos.';
-      setErrorMessage(message);
-      showToast(message, 'error');
-      return false;
-    }
-  };
+  }, [isAuthenticated, navigate, location]);
 
   const handleStartRecovery = () => {
     setRecoveryStep('email');
@@ -225,68 +195,35 @@ export default function LoginPage() {
     setErrorMessage('');
 
     if (isRegistering && !is2FAStep) {
-      if (!profileType) {
-        setErrorMessage('Selecciona si te registrarás como aficionado, jugador o ambos.');
-        setRegistrationStep('type');
+      if (!name.trim() || !email.trim() || !password) {
+        setErrorMessage('Ingresa tu nombre, correo electrónico y contraseña.');
         return;
       }
 
-      const profileData = {
-        tipoPerfil: profileType,
-        nombres: profileForm.nombres.trim(),
-        apellidos: profileForm.apellidos.trim(),
-        identificacion: profileForm.identificacion.trim(),
-        ...(profileType !== 'JUGADOR' && {
-          tipoDocumento: profileForm.tipoDocumento,
-          telefono: profileForm.telefono.trim(),
-        }),
-        ...(profileType !== 'AFICIONADO' && {
-          numeroCamiseta: profileForm.numeroCamiseta
-            ? Number(profileForm.numeroCamiseta)
-            : undefined,
-          nacionalidad: profileForm.nacionalidad.trim() || undefined,
-        }),
-      };
-
       setLoading(true);
-      setIsCompletingRegistration(true);
       let accountCreated = false;
       try {
-        await register(
-          `${profileData.nombres} ${profileData.apellidos}`,
-          email.trim(),
-          password,
-          twoFA,
-        );
+        await register(name.trim(), email.trim(), password, twoFA);
         accountCreated = true;
-        setPendingProfile(profileData);
         setIsRegistering(false);
         const result = await login(email.trim(), password);
         if (result?.requires2FA) {
           setIs2FAStep(true);
           setChallengeId(result.challengeId || '');
-          setIsCompletingRegistration(false);
-          showToast('Cuenta creada. Ingresa el código 2FA para completar el registro.', 'info');
+          showToast('Cuenta creada. Ingresa el código 2FA para continuar.', 'info');
           return;
         }
 
-        const completed = await completeProfileRegistration(profileData);
-        if (completed) {
-          navigate('/');
-        }
+        showToast('Cuenta registrada correctamente.', 'success');
+        navigate('/');
       } catch (err) {
-        if (accountCreated) {
-          setPendingProfile(profileData);
-          setIsRegistering(false);
-        }
         const msg = accountCreated
-          ? `La cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión para terminar el registro de tus perfiles. ${err.message || ''}`.trim()
+          ? `La cuenta se creó, pero no se pudo iniciar sesión. Intenta ingresar con tus credenciales. ${err.message || ''}`.trim()
           : err.message || 'No se pudo registrar la cuenta.';
         setErrorMessage(msg);
         showToast(msg, 'error');
       } finally {
         setLoading(false);
-        setIsCompletingRegistration(false);
       }
       return;
     }
@@ -301,21 +238,14 @@ export default function LoginPage() {
       try {
         await verify2FA(twoFACode.trim(), challengeId, email.trim());
         setIs2FAStep(false);
-        if (pendingProfile) {
-          setIsCompletingRegistration(true);
-          const completed = await completeProfileRegistration(pendingProfile);
-          if (completed) navigate('/');
-        } else {
-          showToast('¡Bienvenido a OneSports Security!', 'success');
-          navigate('/');
-        }
+        showToast('¡Bienvenido a OneSports Security!', 'success');
+        navigate('/');
       } catch (err) {
         const msg = err.message || 'Código de verificación inválido, expirado o ya utilizado.';
         setErrorMessage(msg);
         showToast(msg, 'error');
       } finally {
         setLoading(false);
-        setIsCompletingRegistration(false);
       }
       return;
     }
@@ -332,10 +262,6 @@ export default function LoginPage() {
         setIs2FAStep(true);
         setChallengeId(result.challengeId || '');
         showToast('Código de verificación 2FA enviado al correo.', 'info');
-      } else if (pendingProfile) {
-        setIsCompletingRegistration(true);
-        const completed = await completeProfileRegistration(pendingProfile);
-        if (completed) navigate('/');
       } else {
         showToast('¡Bienvenido a OneSports Security!', 'success');
         navigate('/');
@@ -346,7 +272,6 @@ export default function LoginPage() {
       showToast(msg, 'error');
     } finally {
       setLoading(false);
-      setIsCompletingRegistration(false);
     }
   };
 
@@ -358,20 +283,8 @@ export default function LoginPage() {
 
   const handleToggleRegistration = () => {
     setIsRegistering((prev) => !prev);
-    setRegistrationStep('type');
-    setProfileType('');
     setErrorMessage('');
     setPassword('');
-  };
-
-  const handleRetryProfileRegistration = async () => {
-    if (!pendingProfile) return;
-    setLoading(true);
-    setIsCompletingRegistration(true);
-    const completed = await completeProfileRegistration(pendingProfile);
-    setLoading(false);
-    setIsCompletingRegistration(false);
-    if (completed) navigate('/');
   };
 
   const handleOAuthLogin = async (provider) => {
@@ -454,7 +367,7 @@ export default function LoginPage() {
         style={{
           position: 'relative',
           width: '100%',
-          maxWidth: isRegistering ? '560px' : '440px',
+          maxWidth: '440px',
           backgroundColor: '#111827',
           border: '1px solid #1e3a5f',
           borderRadius: '16px',
@@ -881,230 +794,22 @@ export default function LoginPage() {
           /* =================================================================== */
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {!is2FAStep ? (
-              isRegistering && registrationStep === 'type' ? (
-                <>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5 }}>
-                    Elige el tipo de perfil que quieres crear. Si eres jugador y aficionado, puedes usar una sola cuenta para ambos.
+              <>
+                {isRegistering && (
+                  <div>
+                    <label htmlFor="register-name">Nombre completo</label>
+                    <input
+                      id="register-name"
+                      type="text"
+                      required
+                      maxLength={100}
+                      placeholder="Tu nombre y apellidos"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      autoComplete="name"
+                    />
                   </div>
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    {[
-                      {
-                        value: 'AFICIONADO',
-                        title: 'Aficionado',
-                        description: 'Participa en apuestas, compra entradas y sigue a tus equipos.',
-                      },
-                      {
-                        value: 'JUGADOR',
-                        title: 'Jugador',
-                        description: 'Crea o vincula tu ficha de jugador registrada en la plataforma.',
-                      },
-                      {
-                        value: 'AMBOS',
-                        title: 'Ambos',
-                        description: 'Usa una misma cuenta para tu perfil de aficionado y de jugador.',
-                      },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={profileType === option.value}
-                        onClick={() => setProfileType(option.value)}
-                        style={{
-                          textAlign: 'left',
-                          padding: '14px 16px',
-                          borderRadius: 10,
-                          border: `1px solid ${profileType === option.value ? 'var(--accent)' : 'var(--border)'}`,
-                          background: profileType === option.value ? 'rgba(34, 197, 94, 0.1)' : '#0f172a',
-                          color: '#fff',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <strong style={{ display: 'block', marginBottom: 4 }}>{option.title}</strong>
-                        <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>{option.description}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-lg"
-                    disabled={!profileType}
-                    onClick={() => {
-                      setErrorMessage('');
-                      setRegistrationStep('details');
-                    }}
-                    style={{ width: '100%', fontSize: '0.98rem', fontWeight: 700 }}
-                  >
-                    Continuar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleRegistration}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--accent)',
-                      cursor: 'pointer',
-                      fontSize: '0.86rem',
-                      padding: '6px',
-                    }}
-                  >
-                    ¿Ya tienes una cuenta? Inicia sesión
-                  </button>
-                </>
-              ) : (
-                <>
-                  {isRegistering && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRegistrationStep('type');
-                          setErrorMessage('');
-                        }}
-                        style={{
-                          alignSelf: 'flex-start',
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--accent)',
-                          cursor: 'pointer',
-                          padding: 0,
-                        }}
-                      >
-                        <ArrowLeft size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                        Cambiar tipo de perfil
-                      </button>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                        <div>
-                          <label htmlFor="register-first-name">Nombres</label>
-                          <input
-                            id="register-first-name"
-                            type="text"
-                            required
-                            maxLength={100}
-                            value={profileForm.nombres}
-                            onChange={(event) => updateProfileField('nombres', event.target.value)}
-                            autoComplete="given-name"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="register-last-name">Apellidos</label>
-                          <input
-                            id="register-last-name"
-                            type="text"
-                            required
-                            maxLength={100}
-                            value={profileForm.apellidos}
-                            onChange={(event) => updateProfileField('apellidos', event.target.value)}
-                            autoComplete="family-name"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="register-identification">Número de identificación</label>
-                        <input
-                          id="register-identification"
-                          type="text"
-                          required
-                          maxLength={30}
-                          value={profileForm.identificacion}
-                          onChange={(event) => updateProfileField('identificacion', event.target.value)}
-                          autoComplete="off"
-                        />
-                      </div>
-
-                      {profileType !== 'JUGADOR' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                          <div>
-                            <label htmlFor="register-document-type">Tipo de documento</label>
-                            <select
-                              id="register-document-type"
-                              required
-                              value={profileForm.tipoDocumento}
-                              onChange={(event) => updateProfileField('tipoDocumento', event.target.value)}
-                            >
-                              <option value="CC">Cédula de ciudadanía</option>
-                              <option value="CE">Cédula de extranjería</option>
-                              <option value="TI">Tarjeta de identidad</option>
-                              <option value="PASAPORTE">Pasaporte</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label htmlFor="register-phone">Teléfono</label>
-                            <input
-                              id="register-phone"
-                              type="tel"
-                              required
-                              maxLength={30}
-                              value={profileForm.telefono}
-                              onChange={(event) => updateProfileField('telefono', event.target.value)}
-                              autoComplete="tel"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {profileType !== 'AFICIONADO' && (
-                        <>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.4 }}>
-                            Si ya existe una ficha con tu identificación, la vincularemos. Si no existe, estos datos permiten crearla.
-                          </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                            <div>
-                              <label htmlFor="register-jersey">Número de camiseta</label>
-                              <input
-                                id="register-jersey"
-                                type="number"
-                                min="1"
-                                step="1"
-                                value={profileForm.numeroCamiseta}
-                                onChange={(event) => updateProfileField('numeroCamiseta', event.target.value)}
-                              />
-                            </div>
-                            <div>
-                              <label htmlFor="register-nationality">Nacionalidad</label>
-                              <input
-                                id="register-nationality"
-                                type="text"
-                                maxLength={50}
-                                value={profileForm.nacionalidad}
-                                onChange={(event) => updateProfileField('nacionalidad', event.target.value)}
-                                autoComplete="country-name"
-                              />
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </>
-                  )}
-
-                  {pendingProfile && !isAuthenticated && (
-                    <div
-                      style={{
-                        padding: '12px 14px',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        border: '1px solid rgba(59, 130, 246, 0.25)',
-                        borderRadius: '8px',
-                        color: '#93c5fd',
-                        fontSize: '0.85rem',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      Tu cuenta ya fue creada. Inicia sesión para terminar el registro de tus perfiles.
-                    </div>
-                  )}
-
-                  {pendingProfile && isAuthenticated && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleRetryProfileRegistration}
-                      disabled={loading}
-                    >
-                      Reintentar guardar mis perfiles
-                    </button>
-                  )}
+                )}
 
                   <div>
                     <label htmlFor="login-email">Correo Electrónico</label>
@@ -1288,8 +993,7 @@ export default function LoginPage() {
                 >
                   {isRegistering ? '¿Ya tienes una cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
                 </button>
-                </>
-              )
+              </>
             ) : (
               <>
                 <div

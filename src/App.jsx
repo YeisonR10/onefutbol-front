@@ -17,6 +17,7 @@ import MatchTrackingPage from './pages/MatchTracking/MatchTrackingPage';
 const BetsPage = lazy(() => import('./pages/Bets/BetsPage'));
 const TicketsPage = lazy(() => import('./pages/Tickets/TicketsPage'));
 const FavoriteTeamsPage = lazy(() => import('./pages/FavoriteTeams/FavoriteTeamsPage'));
+const ChatPage = lazy(() => import('./pages/Chat/ChatPage'));
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -95,6 +96,14 @@ export default function App() {
           element={(
             <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando equipos seguidos" />}>
               <FavoriteTeamsPage />
+            </Suspense>
+          )}
+        />
+        <Route
+          path="chat"
+          element={(
+            <Suspense fallback={<div className="spinner spinner-lg" aria-label="Cargando chat" />}>
+              <ChatPage />
             </Suspense>
           )}
         />
